@@ -1,40 +1,51 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { db } from "../../firebase";
 import { useAuth } from "../../hooks/useAuth";
+import { KROKI_SUTUN, bugunStr, fiyatFormat } from "@/lib/kampData";
 
 type Rezervasyon = {
   id: string;
+  rezervasyonKodu?: string;
   kampAdi: string;
   girisTarihi: string;
   cikisTarihi: string;
   parsel?: { satir: number; sutun: number } | null;
+  parselNo?: number | null;
+  denizeUzaklik?: number | null;
+  yetiskinSayisi?: number;
+  cocukSayisi?: number;
+  ekstralarOzeti?: string[];
+  odemeYontemi?: string;
+  telefon?: string;
+  not?: string;
+  durum?: string;
   toplamTutar: number;
   kayitZamani: string;
 };
 
-type Durum = "yaklasan" | "devam" | "tamamlandi";
+type DurumKey = "yaklasan" | "devam" | "tamamlandi" | "iptal";
 
-const KROKI_SUTUN = 4;
-
-const KAMP_BILGISI =
-  "Mersin'in Bozyazı ilçesinde, deniz kenarında ve kızılçam ağaçları arasında yer alan Dikilitaş Kamp Alanı; çadır ve karavan kampı için doğayla iç içe, huzurlu bir ortam sunmaktadır.";
-
-const DURUM_ETIKET: Record<Durum, { yazi: string; sinif: string }> = {
+const DURUM_ETIKET: Record<DurumKey, { yazi: string; sinif: string }> = {
   yaklasan: { yazi: "Yaklaşan", sinif: "bg-amber-100 text-amber-800" },
-  devam: { yazi: "Konaklama sürüyor", sinif: "bg-emerald-100 text-emerald-800" },
-  tamamlandi: { yazi: "Tamamlandı", sinif: "bg-gray-100 text-gray-600" },
+  devam: {
+    yazi: "Konaklama Sürüyor",
+    sinif: "bg-emerald-100 text-emerald-800",
+  },
+  tamamlandi: { yazi: "Tamamlandı", sinif: "bg-slate-100 text-slate-600" },
+  iptal: { yazi: "İptal Edildi", sinif: "bg-red-100 text-red-700" },
 };
-
-// "YYYY-MM-DD" formatındaki yerel bugün
-function bugunStr(): string {
-  const t = new Date();
-  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-}
 
 function tarihGoster(tarih: string): string {
   const [y, a, g] = tarih.split("-").map(Number);
@@ -46,7 +57,7 @@ function tarihGoster(tarih: string): string {
   });
 }
 
-function geceSayisi(giris: string, cikis: string): number {
+function geceSayisiHesapla(giris: string, cikis: string): number {
   const [gy, ga, gg] = giris.split("-").map(Number);
   const [cy, ca, cg] = cikis.split("-").map(Number);
   if (!gy || !cy) return 0;
@@ -54,7 +65,8 @@ function geceSayisi(giris: string, cikis: string): number {
   return fark > 0 ? fark : 0;
 }
 
-function durumBul(rez: Rezervasyon, bugun: string): Durum {
+function durumBul(rez: Rezervasyon, bugun: string): DurumKey {
+  if (rez.durum === "iptal") return "iptal";
   if (rez.cikisTarihi < bugun) return "tamamlandi";
   if (rez.girisTarihi <= bugun) return "devam";
   return "yaklasan";
@@ -66,15 +78,16 @@ export default function ProfilSayfasi() {
   const [rezervasyonlar, setRezervasyonlar] = useState<Rezervasyon[]>([]);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState(false);
+  const [iptalOnayId, setIptalOnayId] = useState<string | null>(null);
+  const [islemId, setIslemId] = useState<string | null>(null);
+  const [mesaj, setMesaj] = useState<string | null>(null);
 
-  // Giriş yapmamış kullanıcıyı ana sayfaya yönlendir
   useEffect(() => {
     if (!loading && !user) {
       router.push("/");
     }
   }, [user, loading, router]);
 
-  // Sadece oturum açan kullanıcıya ait rezervasyonları dinle
   useEffect(() => {
     if (!user) return;
 
@@ -91,8 +104,9 @@ export default function ProfilSayfasi() {
           ...d.data(),
         })) as Rezervasyon[];
 
-        // Giriş tarihine göre en yeniler üstte
-        veriler.sort((a, b) => b.girisTarihi.localeCompare(a.girisTarihi));
+        veriler.sort((a, b) =>
+          (b.girisTarihi || "").localeCompare(a.girisTarihi || "")
+        );
 
         setRezervasyonlar(veriler);
         setHata(false);
@@ -108,6 +122,24 @@ export default function ProfilSayfasi() {
     return () => unsubscribe();
   }, [user]);
 
+  const rezervasyonIptalEt = async (id: string) => {
+    setIslemId(id);
+    setMesaj(null);
+    try {
+      await updateDoc(doc(db, "rezervasyonlar", id), {
+        durum: "iptal",
+        iptalZamani: new Date().toISOString(),
+      });
+      setIptalOnayId(null);
+      setMesaj("Rezervasyonunuz iptal edildi ve parsel yeniden müsait hale getirildi.");
+    } catch (err) {
+      console.error("İptal hatası:", err);
+      setMesaj("İptal işlemi sırasında yetki veya bağlantı hatası oluştu.");
+    } finally {
+      setIslemId(null);
+    }
+  };
+
   if (loading || !user) {
     return (
       <div className="flex h-screen items-center justify-center font-bold text-emerald-600">
@@ -119,51 +151,66 @@ export default function ProfilSayfasi() {
   const bugun = bugunStr();
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50 via-white to-amber-50/40 p-4 sm:p-8">
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50/70 via-white to-slate-50 p-4 sm:p-8">
       <div className="mx-auto max-w-4xl space-y-6">
-        {/* Üst Kısım */}
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm md:flex-row md:items-center">
+        {/* Üst Kart */}
+        <div className="flex flex-col justify-between gap-4 rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm md:flex-row md:items-center">
           <div className="flex items-center gap-4">
             {user.photoURL ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={user.photoURL}
                 alt="Profil fotoğrafı"
-                className="h-14 w-14 rounded-full border border-emerald-200"
+                className="h-14 w-14 rounded-2xl border border-emerald-200 object-cover"
               />
             ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl">
-                👤
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-xl font-bold text-emerald-800">
+                {(user.displayName || user.email || "K")[0].toUpperCase()}
               </div>
             )}
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Profilim</h1>
-              <p className="text-sm text-gray-500">
-                {user.displayName || user.email}
+              <h1 className="text-2xl font-bold text-slate-900">Profilim</h1>
+              <p className="text-sm text-slate-500">
+                {user.displayName ? `${user.displayName} • ` : ""}
+                {user.email}
               </p>
             </div>
           </div>
           <Link
             href="/"
-            className="w-full rounded-lg bg-emerald-100 px-4 py-2 text-center text-sm font-semibold text-emerald-800 transition hover:bg-emerald-200 md:w-auto"
+            className="w-full rounded-xl bg-emerald-600 px-5 py-2.5 text-center text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-500 md:w-auto"
           >
-            Ana Sayfaya Dön
+            ← Ana Sayfaya Dön
           </Link>
         </div>
 
-        {/* Rezervasyon Geçmişi */}
+        {mesaj && (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+            {mesaj}
+          </div>
+        )}
+
+        {/* Rezervasyon Listesi */}
         <section>
-          <h2 className="mb-4 text-xl font-semibold text-gray-900">
-            Rezervasyon Geçmişim
-            {rezervasyonlar.length > 0 && (
-              <span className="ml-2 text-base font-normal text-gray-400">
-                ({rezervasyonlar.length})
-              </span>
-            )}
-          </h2>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-bold text-slate-900">
+              Rezervasyonlarım
+              {rezervasyonlar.length > 0 && (
+                <span className="ml-2 text-base font-normal text-slate-400">
+                  ({rezervasyonlar.length})
+                </span>
+              )}
+            </h2>
+            <Link
+              href="/#alanlar"
+              className="text-xs font-bold text-emerald-700 hover:underline"
+            >
+              + Yeni Rezervasyon
+            </Link>
+          </div>
 
           {yukleniyor && (
-            <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center text-gray-500 shadow-sm">
+            <div className="rounded-2xl border border-slate-100 bg-white p-8 text-center text-slate-500 shadow-xs">
               Rezervasyonlar yükleniyor...
             </div>
           )}
@@ -176,13 +223,19 @@ export default function ProfilSayfasi() {
           )}
 
           {!yukleniyor && !hata && rezervasyonlar.length === 0 && (
-            <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm">
-              <p className="text-gray-600">Henüz bir rezervasyonunuz yok.</p>
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-10 text-center shadow-xs">
+              <p className="text-4xl">🏕️</p>
+              <p className="mt-3 text-base font-bold text-slate-900">
+                Henüz bir rezervasyonunuz yok
+              </p>
+              <p className="mt-1 text-sm text-slate-500">
+                Dikilitaş&apos;ın kızılçamları ve turkuaz koyu sizi bekliyor.
+              </p>
               <Link
-                href="/"
-                className="mt-4 inline-block rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
+                href="/#alanlar"
+                className="mt-5 inline-block rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-emerald-500"
               >
-                Kamp alanlarını incele
+                Kamp Alanlarını İncele
               </Link>
             </div>
           )}
@@ -190,52 +243,119 @@ export default function ProfilSayfasi() {
           {!yukleniyor && !hata && rezervasyonlar.length > 0 && (
             <ul className="space-y-4">
               {rezervasyonlar.map((rez) => {
-                const durum = DURUM_ETIKET[durumBul(rez, bugun)];
-                const gece = geceSayisi(rez.girisTarihi, rez.cikisTarihi);
+                const durumKey = durumBul(rez, bugun);
+                const durum = DURUM_ETIKET[durumKey];
+                const gece = geceSayisiHesapla(
+                  rez.girisTarihi,
+                  rez.cikisTarihi
+                );
+                const parselNum =
+                  rez.parselNo ??
+                  (rez.parsel
+                    ? rez.parsel.satir * KROKI_SUTUN + rez.parsel.sutun + 1
+                    : null);
 
                 return (
                   <li
                     key={rez.id}
-                    className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                    className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-emerald-200"
                   >
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-lg font-semibold text-gray-900">
-                          {rez.kampAdi}
-                        </h3>
-                        {rez.parsel && (
-                          <span className="rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
-                            Parsel {rez.parsel.satir * KROKI_SUTUN + rez.parsel.sutun + 1}
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-lg font-bold text-slate-900">
+                            {rez.kampAdi}
+                          </h3>
+                          {parselNum && (
+                            <span className="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                              Parsel {parselNum}
+                              {rez.denizeUzaklik
+                                ? ` (${rez.denizeUzaklik}m)`
+                                : ""}
+                            </span>
+                          )}
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${durum.sinif}`}
+                          >
+                            {durum.yazi}
                           </span>
-                        )}
-                        <span
-                          className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${durum.sinif}`}
-                        >
-                          {durum.yazi}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600">
-                        {tarihGoster(rez.girisTarihi)} -{" "}
-                        {tarihGoster(rez.cikisTarihi)}
-                        {gece > 0 && (
-                          <span className="ml-2 text-gray-400">
-                            {gece} gece
-                          </span>
-                        )}
-                      </p>
-                      {rez.kayitZamani && (
-                        <p className="text-xs text-gray-400">
-                          Oluşturulma:{" "}
-                          {new Date(rez.kayitZamani).toLocaleDateString("tr-TR")}
-                        </p>
-                      )}
-                    </div>
+                          {rez.rezervasyonKodu && (
+                            <span className="rounded-lg bg-emerald-50 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800">
+                              {rez.rezervasyonKodu}
+                            </span>
+                          )}
+                        </div>
 
-                    <div className="text-left sm:text-right">
-                      <p className="text-xs text-gray-500">Toplam tutar</p>
-                      <p className="text-xl font-bold text-emerald-700">
-                        {rez.toplamTutar.toLocaleString("tr-TR")} ₺
-                      </p>
+                        <p className="text-sm font-medium text-slate-700">
+                          📅 {tarihGoster(rez.girisTarihi)} –{" "}
+                          {tarihGoster(rez.cikisTarihi)}
+                          {gece > 0 && (
+                            <span className="ml-2 text-slate-400">
+                              ({gece} gece)
+                            </span>
+                          )}
+                        </p>
+
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                          {rez.yetiskinSayisi && (
+                            <span>
+                              👥 {rez.yetiskinSayisi} Yetişkin
+                              {rez.cocukSayisi
+                                ? `, ${rez.cocukSayisi} Çocuk`
+                                : ""}
+                            </span>
+                          )}
+                          {rez.odemeYontemi && (
+                            <span>💳 {rez.odemeYontemi}</span>
+                          )}
+                        </div>
+
+                        {rez.ekstralarOzeti && rez.ekstralarOzeti.length > 0 && (
+                          <p className="text-xs text-slate-500">
+                            🎒 {rez.ekstralarOzeti.join(" • ")}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-row items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+                        <div className="sm:text-right">
+                          <p className="text-xs text-slate-500">Toplam Tutar</p>
+                          <p className="text-xl font-extrabold text-emerald-700">
+                            {fiyatFormat(rez.toplamTutar || 0)}
+                          </p>
+                        </div>
+
+                        {durumKey === "yaklasan" &&
+                          (iptalOnayId === rez.id ? (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={islemId === rez.id}
+                                onClick={() => rezervasyonIptalEt(rez.id)}
+                                className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-500 disabled:opacity-60"
+                              >
+                                {islemId === rez.id
+                                  ? "İptal ediliyor..."
+                                  : "Evet, İptal Et"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setIptalOnayId(null)}
+                                className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200"
+                              >
+                                Vazgeç
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setIptalOnayId(rez.id)}
+                              className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                            >
+                              İptal Et
+                            </button>
+                          ))}
+                      </div>
                     </div>
                   </li>
                 );
