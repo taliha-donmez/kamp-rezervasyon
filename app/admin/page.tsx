@@ -6,7 +6,7 @@ import { db } from "../../firebase";
 import { useAuth } from "../../hooks/useAuth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { KROKI_SUTUN, bugunStr, fiyatFormat } from "@/lib/kampData";
+import { MAX_GUNLUK_REZERVASYON, bugunStr, fiyatFormat } from "@/lib/kampData";
 
 type AdminRezervasyon = {
   id: string;
@@ -23,8 +23,6 @@ type AdminRezervasyon = {
   odemeYontemi?: string;
   not?: string;
   durum?: string;
-  parsel?: { satir: number; sutun: number } | null;
-  parselNo?: number | null;
   toplamTutar: number;
   kayitZamani: string;
 };
@@ -73,14 +71,16 @@ export default function AdminPanel() {
 
   const istatistikler = useMemo(() => {
     const aktifler = rezervasyonlar.filter((r) => r.durum !== "iptal");
-    const yaklasan = aktifler.filter((r) => (r.cikisTarihi || "") >= bugun);
+    const bugunDolu = aktifler.filter(
+      (r) => (r.girisTarihi || "") <= bugun && (r.cikisTarihi || "") > bugun
+    );
     const toplamGelir = aktifler.reduce(
       (sum, r) => sum + (Number(r.toplamTutar) || 0),
       0
     );
     return {
       toplam: rezervasyonlar.length,
-      yaklasan: yaklasan.length,
+      bugunDolu: bugunDolu.length,
       iptal: rezervasyonlar.length - aktifler.length,
       toplamGelir,
     };
@@ -144,10 +144,10 @@ export default function AdminPanel() {
           </div>
           <div className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs">
             <p className="text-xs font-semibold text-emerald-700">
-              Aktif / Yaklaşan
+              Bugünkü Kapasite
             </p>
             <p className="mt-1 text-3xl font-extrabold text-emerald-700">
-              {istatistikler.yaklasan}
+              {istatistikler.bugunDolu} / {MAX_GUNLUK_REZERVASYON}
             </p>
           </div>
           <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
@@ -201,7 +201,7 @@ export default function AdminPanel() {
             <thead className="bg-emerald-50 text-xs uppercase text-emerald-900">
               <tr>
                 <th className="px-5 py-4 font-bold">Misafir / İletişim</th>
-                <th className="px-5 py-4 font-bold">Kamp Alanı / Parsel</th>
+                <th className="px-5 py-4 font-bold">Kamp Alanı / Detay</th>
                 <th className="px-5 py-4 font-bold">Tarihler</th>
                 <th className="px-5 py-4 font-bold">Tutar / Durum</th>
                 <th className="px-5 py-4 text-right font-bold">İşlem</th>
@@ -209,11 +209,6 @@ export default function AdminPanel() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtrelenmis.map((rez) => {
-                const pNo =
-                  rez.parselNo ??
-                  (rez.parsel
-                    ? rez.parsel.satir * KROKI_SUTUN + rez.parsel.sutun + 1
-                    : null);
                 const iptalMi = rez.durum === "iptal";
 
                 return (
@@ -234,11 +229,6 @@ export default function AdminPanel() {
                     <td className="px-5 py-4">
                       <p className="font-semibold text-slate-800">
                         {rez.kampAdi}
-                        {pNo && (
-                          <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs">
-                            P{pNo}
-                          </span>
-                        )}
                       </p>
                       {rez.ekstralarOzeti && rez.ekstralarOzeti.length > 0 && (
                         <p className="mt-1 text-xs text-slate-500">
@@ -323,14 +313,7 @@ export default function AdminPanel() {
 
         {/* Mobil Kartlar */}
         <div className="flex flex-col gap-4 md:hidden">
-          {filtrelenmis.map((rez) => {
-            const pNo =
-              rez.parselNo ??
-              (rez.parsel
-                ? rez.parsel.satir * KROKI_SUTUN + rez.parsel.sutun + 1
-                : null);
-
-            return (
+          {filtrelenmis.map((rez) => (
               <div
                 key={rez.id}
                 className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs"
@@ -351,7 +334,6 @@ export default function AdminPanel() {
                 <div className="space-y-1 text-xs text-slate-600">
                   <p>
                     <strong>Alan:</strong> {rez.kampAdi}
-                    {pNo ? ` (Parsel ${pNo})` : ""}
                   </p>
                   <p>
                     <strong>Tarih:</strong> {rez.girisTarihi} →{" "}
@@ -392,8 +374,7 @@ export default function AdminPanel() {
                   )}
                 </div>
               </div>
-            );
-          })}
+          ))}
         </div>
       </div>
     </div>

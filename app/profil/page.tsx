@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { db } from "../../firebase";
 import { useAuth } from "../../hooks/useAuth";
-import { KROKI_SUTUN, bugunStr, fiyatFormat } from "@/lib/kampData";
+import { bugunStr, fiyatFormat } from "@/lib/kampData";
 
 type Rezervasyon = {
   id: string;
@@ -21,9 +21,6 @@ type Rezervasyon = {
   kampAdi: string;
   girisTarihi: string;
   cikisTarihi: string;
-  parsel?: { satir: number; sutun: number } | null;
-  parselNo?: number | null;
-  denizeUzaklik?: number | null;
   yetiskinSayisi?: number;
   cocukSayisi?: number;
   ekstralarOzeti?: string[];
@@ -131,7 +128,7 @@ export default function ProfilSayfasi() {
         iptalZamani: new Date().toISOString(),
       });
       setIptalOnayId(null);
-      setMesaj("Rezervasyonunuz iptal edildi ve parsel yeniden müsait hale getirildi.");
+      setMesaj("Rezervasyonunuz iptal edildi.");
     } catch (err) {
       console.error("İptal hatası:", err);
       setMesaj("İptal işlemi sırasında yetki veya bağlantı hatası oluştu.");
@@ -249,11 +246,6 @@ export default function ProfilSayfasi() {
                   rez.girisTarihi,
                   rez.cikisTarihi
                 );
-                const parselNum =
-                  rez.parselNo ??
-                  (rez.parsel
-                    ? rez.parsel.satir * KROKI_SUTUN + rez.parsel.sutun + 1
-                    : null);
 
                 return (
                   <li
@@ -266,14 +258,6 @@ export default function ProfilSayfasi() {
                           <h3 className="text-lg font-bold text-slate-900">
                             {rez.kampAdi}
                           </h3>
-                          {parselNum && (
-                            <span className="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                              Parsel {parselNum}
-                              {rez.denizeUzaklik
-                                ? ` (${rez.denizeUzaklik}m)`
-                                : ""}
-                            </span>
-                          )}
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${durum.sinif}`}
                           >

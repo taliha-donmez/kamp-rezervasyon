@@ -78,6 +78,8 @@ export type Dictionary = {
     accessText: string;
     checkInLabel: string;
     checkInText: string;
+    gateRuleLabel: string;
+    gateRuleText: string;
   };
   footer: {
     tagline: string;
@@ -90,19 +92,14 @@ export type Dictionary = {
   };
   booking: {
     freeBanner: string;
+    equipmentNoticeTitle: string;
+    equipmentNoticeBody: string;
     datesTitle: string;
     checkIn: string;
     checkOut: string;
     guestsTitle: string;
     adults: string;
     children: string;
-    parcelTitle: string;
-    seaLabel: string;
-    available: string;
-    selected: string;
-    occupied: string;
-    distanceText: string;
-    selectParcelHint: string;
     extrasTitle: string;
     perNightTag: string;
     freeTag: string;
@@ -110,6 +107,7 @@ export type Dictionary = {
     continueBtn: string;
     pastDateError: string;
     invalidRangeError: string;
+    areaFullError: string;
     selectDatesHint: string;
     nightsLabel: string;
   };
@@ -132,10 +130,10 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       badge: "Dikilitaş Tabiat Parkı • Bozyazı, Mersin",
       title: "Kızılçamların Gölgesinde, Akdeniz'e Sıfır Kamp",
       subtitle:
-        "Çadır, karavan veya tam donanımlı hazır tahta çadır alanlarımızdan parselinizi harita üzerinden seçin; birkaç adımda yerinizi ayırtın.",
+        "Çadır, karavan veya tam donanımlı hazır tahta çadır alanlarımız için tarihlerinizi belirleyin; birkaç adımda yerinizi ayırtın.",
       ctaPrimary: "Hemen Rezervasyon Yap",
       ctaSecondary: "Fotoğrafları İncele",
-      statSea: "Denize 20m – 80m Parseller",
+      statSea: "Denize Sıfır Sakin Koy",
       statUtility: "Elektrik & Su Ücretsiz",
       statNature: "Kızılçam Ormanı İçinde",
       locationTag: "Bozyazı / Mersin",
@@ -146,7 +144,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       body: "Mersin'in Bozyazı ilçesinde, berrak Akdeniz koyu ile kızılçam ormanının buluştuğu noktada yer alan Dikilitaş Kamp Alanı; aileler, karavan tutkunları ve doğaseverler için güvenli, düzenli ve huzurlu bir konaklama deneyimi sunar.",
       highlights: [
         "Simge Dikilitaş Kayası manzaralı sakin koy",
-        "Gölgelik kızılçam ağaçları altında düzenli parseller",
+        "Gölgelik kızılçam ağaçları altında ferah kamp alanı",
         "Tüm alanlarda ücretsiz elektrik ve temiz su erişimi",
       ],
     },
@@ -161,7 +159,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       filterCabin: "Tahta Çadır",
       capacity: "Kapasite",
       perNight: "/ gece",
-      reserveBtn: "Parsel Seç & Rezervasyon Yap",
+      reserveBtn: "Rezervasyon Yap",
       freeUtilities: "Elektrik & Su Dahil",
     },
     facilities: {
@@ -175,7 +173,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       eyebrow: "Gerçek Alan Fotoğrafları",
       title: "Dikilitaş'tan Kareler",
       subtitle:
-        "Koyumuz, kızılçam ormanımız, çadır parsellerimiz ve hazır çadırlarımızdan güncel görüntüler.",
+        "Koyumuz, kızılçam ormanımız, çadır alanlarımız ve hazır çadırlarımızdan güncel görüntüler.",
       zoomHint: "Büyütmek için fotoğrafa tıklayın",
     },
     faq: {
@@ -193,8 +191,10 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       addressText: "Dikilitaş Tabiat Parkı, Bozyazı / Mersin",
       accessLabel: "Ulaşım",
       accessText: "Bozyazı merkeze ~10 dk, Anamur merkeze ~20 dk mesafede.",
-      checkInLabel: "Giriş / Çıkış",
-      checkInText: "Giriş: 14:00 • Çıkış: 11:00",
+      checkInLabel: "Giriş / Çıkış Saatleri",
+      checkInText: "Giriş: 09:00 – 20:00 • Çıkış: En geç 12:00",
+      gateRuleLabel: "Gece Alana Dönüş",
+      gateRuleText: "Alışveriş vb. için çıkan misafirler en geç 23:00'te alana girmelidir.",
     },
     footer: {
       tagline:
@@ -208,27 +208,27 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
     },
     booking: {
       freeBanner: "⚡ Elektrik ve 💧 Su tüm konaklama seçeneklerinde ücretsizdir!",
+      equipmentNoticeTitle: "Önemli Ekipman Uyarısı",
+      equipmentNoticeBody:
+        "Gelirken yanınızda mutlaka en az 10 metre uzunluğunda üçlü priz (uzatma kablosu) ve küçük bir aydınlatma lambası getirmeniz gerekmektedir.",
       datesTitle: "Konaklama Tarihleri",
       checkIn: "Giriş Tarihi",
       checkOut: "Çıkış Tarihi",
       guestsTitle: "Misafir Sayısı",
       adults: "Yetişkin",
       children: "Çocuk",
-      parcelTitle: "Parsel Seçimi (Kroki)",
-      seaLabel: "Akdeniz Sahili",
-      available: "Müsait",
-      selected: "Seçili",
-      occupied: "Dolu",
-      distanceText: "Denize tahmini mesafe:",
-      selectParcelHint: "Krokiden müsait bir parsel seçin",
       extrasTitle: "Ekstra Ekipman & Seçenekler",
       perNightTag: "/ gece",
       freeTag: "Ücretsiz",
       totalLabel: "Toplam Tutar",
       continueBtn: "Misafir Bilgileri ve Onaya Geç",
-      pastDateError: "Geçmiş bir tarih seçilemez. Lütfen bugünden sonraki bir tarih seçin.",
-      invalidRangeError: "Çıkış tarihi, giriş tarihinden en az 1 gün sonra olmalıdır.",
-      selectDatesHint: "Fiyatı görmek için giriş ve çıkış tarihi seçin",
+      pastDateError:
+        "Geçmiş bir tarih seçilemez. Lütfen bugünden sonraki bir tarih seçin.",
+      invalidRangeError:
+        "Çıkış tarihi, giriş tarihinden en az 1 gün sonra olmalıdır.",
+      areaFullError:
+        "Alanımız doludur! Seçtiğiniz tarihlerde maksimum 150 rezervasyon kapasitesine ulaşılmıştır. Lütfen farklı bir tarih aralığı seçin.",
+      selectDatesHint: "Fiyatı ve müsaitliği görmek için giriş ve çıkış tarihi seçin",
       nightsLabel: "Gece Konaklama",
     },
   },
@@ -248,10 +248,10 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       badge: "Dikilitaş Nature Park • Bozyazı, Mersin",
       title: "Beachfront Camping Under Mediterranean Pines",
       subtitle:
-        "Pick your exact pitch on our seaside map for tents, caravans, or fully equipped wooden-frame tents and book online in minutes.",
-      ctaPrimary: "Book Your Pitch",
+        "Choose your stay dates for tents, caravans, or fully equipped wooden-frame tents and book online in minutes.",
+      ctaPrimary: "Book Now",
       ctaSecondary: "View Photos",
-      statSea: "20m – 80m to the Sea",
+      statSea: "Calm Beachfront Bay",
       statUtility: "Free Electricity & Water",
       statNature: "Shaded Pine Forest",
       locationTag: "Bozyazı / Mersin",
@@ -262,8 +262,8 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       body: "Located in Bozyazı, Mersin where crystal-clear Mediterranean waters meet red pine forests, Dikilitaş Camping Area offers a safe, peaceful, and well-organized seaside stay for families, caravanners, and nature lovers.",
       highlights: [
         "Calm bay overlooking the iconic Dikilitaş Rock",
-        "Shaded, organized pitches beneath mature pine trees",
-        "Complimentary electricity and clean water at all pitches",
+        "Spacious shaded camping area beneath mature pine trees",
+        "Complimentary electricity and clean water across the grounds",
       ],
     },
     areas: {
@@ -277,7 +277,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       filterCabin: "Wooden Tent",
       capacity: "Capacity",
       perNight: "/ night",
-      reserveBtn: "Select Pitch & Book",
+      reserveBtn: "Book Now",
       freeUtilities: "Electricity & Water Included",
     },
     facilities: {
@@ -290,7 +290,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       eyebrow: "Real Campsite Photos",
       title: "Snapshots from Dikilitaş",
       subtitle:
-        "Actual photos of our bay, pine forest, tent pitches, and furnished tents.",
+        "Actual photos of our bay, pine forest, tent areas, and furnished tents.",
       zoomHint: "Click any photo to enlarge",
     },
     faq: {
@@ -308,8 +308,10 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       addressText: "Dikilitaş Nature Park, Bozyazı / Mersin, Türkiye",
       accessLabel: "Access",
       accessText: "~10 min from Bozyazı center, ~20 min from Anamur.",
-      checkInLabel: "Check-in / Check-out",
-      checkInText: "Check-in: 14:00 • Check-out: 11:00",
+      checkInLabel: "Check-in / Check-out Hours",
+      checkInText: "Check-in: 09:00 – 20:00 • Check-out: by 12:00",
+      gateRuleLabel: "Night Re-entry Limit",
+      gateRuleText: "Campers leaving for shopping etc. must return by 23:00.",
     },
     footer: {
       tagline:
@@ -323,27 +325,26 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
     },
     booking: {
       freeBanner: "⚡ Electricity & 💧 Water are free with all stays!",
+      equipmentNoticeTitle: "Important Equipment Reminder",
+      equipmentNoticeBody:
+        "Please make sure to bring at least a 10m multi-socket extension cord and a small lighting lamp with you.",
       datesTitle: "Stay Dates",
       checkIn: "Check-in Date",
       checkOut: "Check-out Date",
       guestsTitle: "Guests",
       adults: "Adults",
       children: "Children",
-      parcelTitle: "Pitch Selection Map",
-      seaLabel: "Mediterranean Sea",
-      available: "Available",
-      selected: "Selected",
-      occupied: "Booked",
-      distanceText: "Approx. distance to sea:",
-      selectParcelHint: "Select an available pitch from the map",
       extrasTitle: "Extras & Equipment",
       perNightTag: "/ night",
       freeTag: "Free",
       totalLabel: "Total Price",
       continueBtn: "Continue to Guest Details & Confirm",
-      pastDateError: "Past dates cannot be selected. Please pick today or a future date.",
+      pastDateError:
+        "Past dates cannot be selected. Please pick today or a future date.",
       invalidRangeError: "Check-out must be at least 1 night after check-in.",
-      selectDatesHint: "Select check-in and check-out dates to see price",
+      areaFullError:
+        "Our campsite is full! Maximum capacity of 150 reservations has been reached for these dates. Please choose different dates.",
+      selectDatesHint: "Select check-in and check-out dates to see availability & price",
       nightsLabel: "Nights Stay",
     },
   },
@@ -363,10 +364,10 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       badge: "Dikilitaş Naturpark • Bozyazı, Mersin",
       title: "Camping direkt am Meer unter Kiefern",
       subtitle:
-        "Wählen Sie Ihren Stellplatz für Zelt, Wohnmobil oder fertig ausgestattete Holzrahmenzelte direkt auf dem Lageplan.",
+        "Wählen Sie Ihre Reisedaten für Zelt, Wohnmobil oder fertig ausgestattete Holzzelte und reservieren Sie bequem online.",
       ctaPrimary: "Jetzt reservieren",
       ctaSecondary: "Fotos ansehen",
-      statSea: "20m – 80m zum Meer",
+      statSea: "Ruhige Bucht direkt am Meer",
       statUtility: "Strom & Wasser inklusive",
       statNature: "Schattiger Kiefernwald",
       locationTag: "Bozyazı / Mersin",
@@ -377,7 +378,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       body: "In Bozyazı (Mersin), wo kristallklares Wasser auf schattige Rotkiefern trifft, bietet der Dikilitaş Campingplatz eine ruhige und familiäre Atmosphäre direkt an der Bucht.",
       highlights: [
         "Ruhige Bucht mit Blick auf den Dikilitaş-Felsen",
-        "Schattige, geordnete Stellplätze unter Kiefern",
+        "Großzügiger schattiger Campingbereich unter Kiefern",
         "Kostenloser Strom- und Wasseranschluss inklusive",
       ],
     },
@@ -392,7 +393,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       filterCabin: "Holzzelt",
       capacity: "Kapazität",
       perNight: "/ Nacht",
-      reserveBtn: "Platz wählen & buchen",
+      reserveBtn: "Jetzt buchen",
       freeUtilities: "Strom & Wasser frei",
     },
     facilities: {
@@ -404,7 +405,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
     gallery: {
       eyebrow: "Echte Fotos",
       title: "Eindrücke aus Dikilitaş",
-      subtitle: "Aktuelle Aufnahmen von Bucht, Wald und unseren Stellplätzen.",
+      subtitle: "Aktuelle Aufnahmen von Bucht, Wald und unseren Campingbereichen.",
       zoomHint: "Zum Vergrößern auf ein Foto klicken",
     },
     faq: {
@@ -422,8 +423,10 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       addressText: "Dikilitaş Tabiat Parkı, Bozyazı / Mersin",
       accessLabel: "Erreichbarkeit",
       accessText: "Ca. 10 Min. von Bozyazı, ca. 20 Min. von Anamur.",
-      checkInLabel: "Check-in / Check-out",
-      checkInText: "Anreise: 14:00 • Abreise: 11:00",
+      checkInLabel: "An- / Abreisezeiten",
+      checkInText: "Anreise: 09:00 – 20:00 • Abreise: bis 12:00",
+      gateRuleLabel: "Späteste Rückkehr",
+      gateRuleText: "Gäste müssen nach Besorgungen bis spätestens 23:00 zurück sein.",
     },
     footer: {
       tagline:
@@ -437,26 +440,25 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
     },
     booking: {
       freeBanner: "⚡ Strom & 💧 Wasser sind bei allen Buchungen kostenlos!",
+      equipmentNoticeTitle: "Wichtiger Ausrüstungshinweis",
+      equipmentNoticeBody:
+        "Bitte bringen Sie mindestens eine 10 m lange Mehrfachsteckdose (Verlängerungskabel) und eine kleine Lampe mit.",
       datesTitle: "Reisedaten",
       checkIn: "Anreise",
       checkOut: "Abreise",
       guestsTitle: "Gäste",
       adults: "Erwachsene",
       children: "Kinder",
-      parcelTitle: "Stellplatzauswahl",
-      seaLabel: "Mittelmeer",
-      available: "Frei",
-      selected: "Gewählt",
-      occupied: "Belegt",
-      distanceText: "Entfernung zum Meer:",
-      selectParcelHint: "Wählen Sie einen freien Platz",
       extrasTitle: "Extras & Zubehör",
       perNightTag: "/ Nacht",
       freeTag: "Kostenlos",
       totalLabel: "Gesamtbetrag",
       continueBtn: "Weiter zu Gästedaten & Bestätigung",
       pastDateError: "Vergangene Daten können nicht gewählt werden.",
-      invalidRangeError: "Die Abreise muss mindestens 1 Nacht nach der Anreise liegen.",
+      invalidRangeError:
+        "Die Abreise muss mindestens 1 Nacht nach der Anreise liegen.",
+      areaFullError:
+        "Unser Campingplatz ist ausgebucht! Die maximale Kapazität von 150 Reservierungen ist erreicht.",
       selectDatesHint: "Wählen Sie An- und Abreisedatum",
       nightsLabel: "Nächte",
     },
@@ -477,10 +479,10 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       badge: "Природный парк Дикилиташ • Бозязы, Мерсин",
       title: "Кемпинг у самого моря в сосновом лесу",
       subtitle:
-        "Выберите место для палатки, автодома или готового шатра прямо на схеме и забронируйте онлайн за пару минут.",
-      ctaPrimary: "Забронировать место",
+        "Выберите даты проживания для палатки, автодома или готового шатра и забронируйте онлайн за пару минут.",
+      ctaPrimary: "Забронировать",
       ctaSecondary: "Смотреть фото",
-      statSea: "20м – 80м до моря",
+      statSea: "Спокойная бухта у моря",
       statUtility: "Электричество и вода бесплатно",
       statNature: "Тень соснового леса",
       locationTag: "Бозязы / Мерсин",
@@ -491,7 +493,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       body: "Расположенный в Бозязы (Мерсин), где бирюзовое Средиземное море встречается с сосновым лесом, кемпинг Дикилиташ предлагает уютный и безопасный отдых для семей и путешественников.",
       highlights: [
         "Тихая бухта с видом на скалу Дикилиташ",
-        "Удобные участки в тени сосен",
+        "Просторная территория в тени сосен",
         "Бесплатное электричество и питьевая вода",
       ],
     },
@@ -506,7 +508,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       filterCabin: "Готовый шатёр",
       capacity: "Вместимость",
       perNight: "/ ночь",
-      reserveBtn: "Выбрать участок и забронировать",
+      reserveBtn: "Забронировать",
       freeUtilities: "Свет и вода включены",
     },
     facilities: {
@@ -536,7 +538,9 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       accessLabel: "Дорога",
       accessText: "~10 мин от Бозязы, ~20 мин от Анамура.",
       checkInLabel: "Заезд / Выезд",
-      checkInText: "Заезд: 14:00 • Выезд: 11:00",
+      checkInText: "Заезд: 09:00 – 20:00 • Выезд: до 12:00",
+      gateRuleLabel: "Вечерний вход",
+      gateRuleText: "Возвращение на территорию после покупок — не позднее 23:00.",
     },
     footer: {
       tagline:
@@ -550,19 +554,15 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
     },
     booking: {
       freeBanner: "⚡ Электричество и 💧 вода бесплатны для всех гостей!",
+      equipmentNoticeTitle: "Важное напоминание о снаряжении",
+      equipmentNoticeBody:
+        "Обязательно возьмите с собой удлинитель-тройник длиной не менее 10 метров и небольшой светильник.",
       datesTitle: "Даты проживания",
       checkIn: "Заезд",
       checkOut: "Выезд",
       guestsTitle: "Гости",
       adults: "Взрослые",
       children: "Дети",
-      parcelTitle: "Выбор участка на схеме",
-      seaLabel: "Средиземное море",
-      available: "Свободно",
-      selected: "Выбрано",
-      occupied: "Занято",
-      distanceText: "До моря примерно:",
-      selectParcelHint: "Выберите свободный участок",
       extrasTitle: "Дополнительные опции",
       perNightTag: "/ ночь",
       freeTag: "Бесплатно",
@@ -570,6 +570,8 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       continueBtn: "Перейти к данным гостя и подтверждению",
       pastDateError: "Нельзя выбрать прошедшую дату.",
       invalidRangeError: "Дата выезда должна быть позже даты заезда.",
+      areaFullError:
+        "Кемпинг заполнен! На выбранные даты достигнут лимит в 150 бронирований. Пожалуйста, выберите другие даты.",
       selectDatesHint: "Выберите даты заезда и выезда",
       nightsLabel: "Ночей",
     },
@@ -590,10 +592,10 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       badge: "منتزه ديكيليتاش الطبيعي • بوزيازي، مرسين",
       title: "تخييم مباشر على البحر بين أشجار الصنوبر",
       subtitle:
-        "اختر موقع خيمتك أو الكرفان أو الخيمة الخشبية المجهزة على الخريطة واحجز مكانك بسهولة.",
-      ctaPrimary: "احجز مكانك الآن",
+        "اختر تواريخ إقامتك للخيام أو الكرفانات أو الخيام الخشبية المجهزة واحجز مكانك بسهولة.",
+      ctaPrimary: "احجز الآن",
       ctaSecondary: "شاهد الصور",
-      statSea: "20م – 80م عن البحر",
+      statSea: "خليج هادئ على البحر",
       statUtility: "الكهرباء والماء مجاناً",
       statNature: "ظل غابات الصنوبر",
       locationTag: "بوزيازي / مرسين",
@@ -604,8 +606,8 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       body: "يقع مخيم ديكيليتاش في بوزيازي بولاية مرسين حيث يلتقي البحر الأبيض المتوسط الصافي بغابات الصنوبر، ويوفر بيئة آمنة ومريحة للعائلات ومحبي التخييم والكرفانات.",
       highlights: [
         "خليج هادئ بإطلالة على صخرة ديكيليتاش الشهيرة",
-        "مواقع منظمة ومظللة تحت أشجار الصنوبر",
-        "توفر الكهرباء والمياه النظيفة مجاناً في جميع المواقع",
+        "مساحة تخييم واسعة ومظللة تحت أشجار الصنوبر",
+        "توفر الكهرباء والمياه النظيفة مجاناً في جميع المناطق",
       ],
     },
     areas: {
@@ -619,7 +621,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       filterCabin: "خيمة مجهزة",
       capacity: "السعة",
       perNight: "/ ليلة",
-      reserveBtn: "اختر الموقع واحجز",
+      reserveBtn: "احجز الآن",
       freeUtilities: "الكهرباء والماء مشمولة",
     },
     facilities: {
@@ -631,7 +633,7 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
     gallery: {
       eyebrow: "صور حقيقية من المخيم",
       title: "لقطات من ديكيليتاش",
-      subtitle: "صور حقيقية للخليج وغابة الصنوبر ومواقع التخييم.",
+      subtitle: "صور حقيقية للخليج وغابة الصنوبر ومناطق التخييم.",
       zoomHint: "اضغط على أي صورة للتكبير",
     },
     faq: {
@@ -648,8 +650,10 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
       addressText: "منتزه ديكيليتاش الطبيعي، بوزيازي / مرسين",
       accessLabel: "الوصول",
       accessText: "حوالي 10 دقائق من مركز بوزيازي و20 دقيقة من أنامور.",
-      checkInLabel: "تسجيل الدخول / المغادرة",
-      checkInText: "الدخول: 14:00 • المغادرة: 11:00",
+      checkInLabel: "أوقات الدخول / المغادرة",
+      checkInText: "الدخول: 09:00 – 20:00 • المغادرة: حتى 12:00 ظهراً",
+      gateRuleLabel: "العودة ليلاً",
+      gateRuleText: "يجب العودة إلى المخيم بحد أقصى الساعة 23:00 مساءً.",
     },
     footer: {
       tagline:
@@ -663,27 +667,26 @@ export const DICTIONARY: Record<Lang, Dictionary> = {
     },
     booking: {
       freeBanner: "⚡ الكهرباء و💧 الماء مجانيان في جميع خيارات الإقامة!",
+      equipmentNoticeTitle: "تنبيه هام حول المعدات",
+      equipmentNoticeBody:
+        "يرجى إحضار وصلة كهرباء ثلاثية بطول 10 أمتار على الأقل ومصباح إضاءة صغير معكم.",
       datesTitle: "تواريخ الإقامة",
       checkIn: "تاريخ الدخول",
       checkOut: "تاريخ المغادرة",
       guestsTitle: "عدد الضيوف",
       adults: "بالغون",
       children: "أطفال",
-      parcelTitle: "اختيار الموقع على الخريطة",
-      seaLabel: "البحر الأبيض المتوسط",
-      available: "متاح",
-      selected: "محدد",
-      occupied: "محجوز",
-      distanceText: "المسافة التقريبية للبحر:",
-      selectParcelHint: "اختر موقعاً متاحاً من الخريطة",
       extrasTitle: "الإضافات والمعدات",
       perNightTag: "/ ليلة",
       freeTag: "مجاني",
       totalLabel: "المبلغ الإجمالي",
       continueBtn: "المتابعة لبيانات الضيف والتأكيد",
       pastDateError: "لا يمكن اختيار تاريخ سابق.",
-      invalidRangeError: "يجب أن يكون تاريخ المغادرة بعد تاريخ الدخول بيوم واحد على الأقل.",
-      selectDatesHint: "اختر تاريخ الدخول والمغادرة لعرض السعر",
+      invalidRangeError:
+        "يجب أن يكون تاريخ المغادرة بعد تاريخ الدخول بيوم واحد على الأقل.",
+      areaFullError:
+        "المخيم ممتلئ! تم الوصول إلى الحد الأقصى (150 حجزاً) في هذه التواريخ. يرجى اختيار تواريخ أخرى.",
+      selectDatesHint: "اختر تاريخ الدخول والمغادرة لعرض التوفر والسعر",
       nightsLabel: "ليالي",
     },
   },

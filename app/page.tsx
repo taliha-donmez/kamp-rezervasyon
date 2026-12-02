@@ -74,10 +74,9 @@ export default function Home() {
         const slots: RezervasyonSlot[] = snapshot.docs.map((d) => {
           const data = d.data();
           return {
-            kampAdi: data.kampAdi,
-            girisTarihi: data.girisTarihi,
-            cikisTarihi: data.cikisTarihi,
-            parsel: data.parsel ?? null,
+            kampAdi: data.kampAdi || "",
+            girisTarihi: data.girisTarihi || "",
+            cikisTarihi: data.cikisTarihi || "",
             durum: data.durum,
           };
         });

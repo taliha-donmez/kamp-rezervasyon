@@ -168,21 +168,34 @@ export default function Footer({
                 </h3>
                 <div className="mt-4 space-y-3 text-sm leading-relaxed">
                   <p>
-                    • Giriş saati <strong>14:00</strong>, çıkış saati en geç{" "}
-                    <strong>11:00</strong>&apos;dir.
+                    • <strong>Giriş &amp; Çıkış Saatleri:</strong> Alana girişler{" "}
+                    <strong>09:00 – 20:00</strong> saatleri arasında yapılır.
+                    Çıkış saati öğlen en geç <strong>12:00</strong>&apos;dir.
                   </p>
                   <p>
-                    • Giriş tarihinden en az <strong>48 saat önce</strong>{" "}
-                    bildirilen iptal ve tarih değişikliği talepleri ücretsiz
-                    olarak işleme alınır.
+                    • <strong>Gece Alana Dönüş:</strong> Alışveriş vb. ihtiyaçlar
+                    için dışarı çıkan misafirlerimizin en geç akşam{" "}
+                    <strong>23:00</strong>&apos;te alana giriş yapmaları
+                    gerekmektedir.
                   </p>
                   <p>
-                    • Tabiat Parkı koruma esasları gereği yer ateşi yakılması
-                    yasaktır; sadece belirlenen taş ocaklarda mangal yapılabilir.
+                    • <strong>Mangal &amp; Ateş Kuralı:</strong> Ateş ve mangal
+                    yalnızca orman güvenliği kapsamında izin verilen{" "}
+                    <strong>belirli aylarda ve belirli saatlerde</strong>{" "}
+                    yakılabilir; bunun dışında ateş yakmak kesinlikle yasaktır.
                   </p>
                   <p>
-                    • 23:00 – 08:00 saatleri arasında sessizlik kurallarına
-                    uyulması beklenmektedir.
+                    • <strong>Getirilmesi Gereken Ekipman:</strong> Elektrik
+                    hattından yararlanabilmek için yanınızda{" "}
+                    <strong>en az 10 metre üçlü priz</strong> ve{" "}
+                    <strong>küçük bir aydınlatma lambası</strong> getirmeniz
+                    gerekmektedir.
+                  </p>
+                  <p>
+                    • <strong>Kapasite &amp; İptal:</strong> Kamp alanımız aynı
+                    anda en fazla <strong>150 rezervasyon</strong> kabul
+                    etmektedir. Giriş tarihinden en az 48 saat önce ücretsiz
+                    iptal veya tarih değişikliği yapılabilir.
                   </p>
                 </div>
               </>

@@ -9,13 +9,12 @@ import type { Dictionary } from "@/lib/i18n";
 import {
   BUYUK_CADIR_FIYAT,
   EKSTRA_FIYATLAR,
-  KROKI_SATIR,
-  KROKI_SUTUN,
-  SATIR_UZAKLIKLARI,
+  MAX_GUNLUK_REZERVASYON,
   bugunStr,
   fiyatFormat,
   generateReservationCode,
   hesaplaGeceSayisi,
+  hesaplaMaksDoluluk,
   type KampAlani,
 } from "@/lib/kampData";
 
@@ -23,13 +22,7 @@ export type RezervasyonSlot = {
   kampAdi: string;
   girisTarihi: string;
   cikisTarihi: string;
-  parsel?: { satir: number; sutun: number } | null;
   durum?: string;
-};
-
-type SeciliParsel = {
-  satir: number;
-  sutun: number;
 };
 
 type KendiCadirSecimi = "standart" | "buyuk";
@@ -62,7 +55,6 @@ export default function BookingModal({
   const [cikisTarihi, setCikisTarihi] = useState("");
   const [yetiskinSayisi, setYetiskinSayisi] = useState(2);
   const [cocukSayisi, setCocukSayisi] = useState(0);
-  const [seciliParsel, setSeciliParsel] = useState<SeciliParsel | null>(null);
 
   // Ekstralar
   const [kendiCadir, setKendiCadir] = useState<KendiCadirSecimi>("standart");
@@ -84,12 +76,10 @@ export default function BookingModal({
   const [kosulOnay, setKosulOnay] = useState(false);
   const [formHata, setFormHata] = useState("");
   const [kaydediliyor, setKaydediliyor] = useState(false);
-  const [parselUyari, setParselUyari] = useState("");
 
   // Adım 3: Başarılı
   const [olusturulanKod, setOlusturulanKod] = useState("");
 
-  // Modal açıldığında formu sıfırla
   useEffect(() => {
     if (!kamp) return;
     setAdim("secim");
@@ -97,7 +87,6 @@ export default function BookingModal({
     setCikisTarihi("");
     setYetiskinSayisi(2);
     setCocukSayisi(0);
-    setSeciliParsel(null);
     setKendiCadir("standart");
     setSungerYatakAdet(0);
     setSungerYastikAdet(0);
@@ -111,11 +100,9 @@ export default function BookingModal({
     setCvv("");
     setKosulOnay(false);
     setFormHata("");
-    setParselUyari("");
     setOlusturulanKod("");
   }, [kamp]);
 
-  // Kullanıcı giriş yaptığında iletişim alanlarını otomatik doldur
   useEffect(() => {
     if (user) {
       setMisafirAd((prev) => prev || user.displayName || "");
@@ -147,43 +134,14 @@ export default function BookingModal({
     !gecmisTarihHatasi && girisTarihi && cikisTarihi && geceSayisi <= 0
   );
 
-  // Seçili tarih aralığında bir parsel dolu mu kontrolü
-  const parselDoluKontrol = (satir: number, sutun: number): boolean => {
-    if (!kamp || !girisTarihi || !cikisTarihi || geceSayisi <= 0) return false;
-    return mevcutRezervasyonlar.some((rez) => {
-      if (rez.durum === "iptal") return false;
-      if (!rez.parsel) return false;
-      const ayniKamp = rez.kampAdi === kamp.ad;
-      const ayniParsel =
-        rez.parsel.satir === satir && rez.parsel.sutun === sutun;
-      const cakisma =
-        girisTarihi < rez.cikisTarihi && cikisTarihi > rez.girisTarihi;
-      return ayniKamp && ayniParsel && cakisma;
-    });
-  };
+  // Maksimum 150 rezervasyon kapasitesi kontrolü (151. kişi rezervasyon yapamaz)
+  const maksDoluluk = useMemo(() => {
+    if (geceSayisi <= 0) return 0;
+    return hesaplaMaksDoluluk(mevcutRezervasyonlar, girisTarihi, cikisTarihi);
+  }, [mevcutRezervasyonlar, girisTarihi, cikisTarihi, geceSayisi]);
 
-  // Tarih değiştiğinde seçili parsel doluya düştüyse seçimi temizle
-  useEffect(() => {
-    if (!seciliParsel || !kamp || geceSayisi <= 0) return;
-    const dolu = mevcutRezervasyonlar.some((rez) => {
-      if (rez.durum === "iptal" || !rez.parsel) return false;
-      return (
-        rez.kampAdi === kamp.ad &&
-        rez.parsel.satir === seciliParsel.satir &&
-        rez.parsel.sutun === seciliParsel.sutun &&
-        girisTarihi < rez.cikisTarihi &&
-        cikisTarihi > rez.girisTarihi
-      );
-    });
-    if (dolu) {
-      setSeciliParsel(null);
-      setParselUyari(
-        "Seçtiğiniz parsel bu tarih aralığında dolu olduğu için seçim kaldırıldı. Lütfen başka bir parsel seçin."
-      );
-    } else {
-      setParselUyari("");
-    }
-  }, [girisTarihi, cikisTarihi, geceSayisi, seciliParsel, kamp, mevcutRezervasyonlar]);
+  const alanDoluMu = geceSayisi > 0 && maksDoluluk >= MAX_GUNLUK_REZERVASYON;
+  const kalanKapasite = Math.max(0, MAX_GUNLUK_REZERVASYON - maksDoluluk);
 
   const gunlukTutar = useMemo(() => {
     if (!kamp) return 0;
@@ -214,12 +172,12 @@ export default function BookingModal({
     const items: string[] = [];
     if (kamp.kategori === "cadir") {
       items.push(
-        kendiCadir === "buyuk"
-          ? "Büyük Çadır Parseli"
-          : "Standart Çadır Parseli"
+        kendiCadir === "buyuk" ? "Büyük Çadır Alanı" : "Standart Çadır Alanı"
       );
-      if (sungerYatakAdet > 0) items.push(`Sünger Yatak (${sungerYatakAdet} adet)`);
-      if (sungerYastikAdet > 0) items.push(`Sünger Yastık (${sungerYastikAdet} adet - Ücretsiz)`);
+      if (sungerYatakAdet > 0)
+        items.push(`Sünger Yatak (${sungerYatakAdet} adet)`);
+      if (sungerYastikAdet > 0)
+        items.push(`Sünger Yastık (${sungerYastikAdet} adet - Ücretsiz)`);
     }
     if (kamp.kategori !== "tahta-cadir") {
       if (masaAdet > 0) items.push(`Masa (${masaAdet} adet)`);
@@ -232,14 +190,7 @@ export default function BookingModal({
 
   if (!kamp) return null;
 
-  const secimTamam =
-    seciliParsel !== null && geceSayisi > 0 && !gecmisTarihHatasi;
-  const denizeUzaklik = seciliParsel
-    ? SATIR_UZAKLIKLARI[seciliParsel.satir]
-    : null;
-  const parselNo = seciliParsel
-    ? seciliParsel.satir * KROKI_SUTUN + seciliParsel.sutun + 1
-    : null;
+  const secimTamam = geceSayisi > 0 && !gecmisTarihHatasi && !alanDoluMu;
 
   const rezervasyonuTamamla = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -251,6 +202,18 @@ export default function BookingModal({
       );
       return;
     }
+
+    // Kayıt anında 150 kapasite sınırını tekrar doğrula
+    const guncelDoluluk = hesaplaMaksDoluluk(
+      mevcutRezervasyonlar,
+      girisTarihi,
+      cikisTarihi
+    );
+    if (guncelDoluluk >= MAX_GUNLUK_REZERVASYON) {
+      setFormHata(t.areaFullError);
+      return;
+    }
+
     if (misafirAd.trim().length < 2) {
       setFormHata("Lütfen adınızı ve soyadınızı girin.");
       return;
@@ -276,7 +239,7 @@ export default function BookingModal({
     }
     if (!kosulOnay) {
       setFormHata(
-        "Devam etmek için konaklama kuralları ve KVKK aydınlatma metnini onaylayın."
+        "Devam etmek için konaklama kurallarını, ekipman uyarısını ve KVKK aydınlatma metnini onaylayın."
       );
       return;
     }
@@ -296,9 +259,7 @@ export default function BookingModal({
         geceSayisi,
         yetiskinSayisi,
         cocukSayisi,
-        parsel: seciliParsel,
-        parselNo,
-        denizeUzaklik,
+        parsel: null,
         ekstralarOzeti: ekstralarListesi,
         odemeYontemi:
           odemeYontemi === "tesiste"
@@ -316,7 +277,6 @@ export default function BookingModal({
         kampAdi: kamp.ad,
         girisTarihi,
         cikisTarihi,
-        parsel: seciliParsel,
         durum: "onaylandi",
       });
 
@@ -362,7 +322,7 @@ export default function BookingModal({
                 </h2>
                 <p className="text-xs text-slate-500">
                   {adim === "secim" &&
-                    "1 / 2 • Tarih, misafir ve parsel seçimi"}
+                    "1 / 2 • Tarih, misafir ve ekstralar"}
                   {adim === "onay" && "2 / 2 • Misafir bilgileri ve onay"}
                   {adim === "basarili" && "Rezervasyonunuz oluşturuldu"}
                 </p>
@@ -391,8 +351,16 @@ export default function BookingModal({
           </div>
 
           {adim === "secim" && (
-            <div className="mt-3 rounded-xl border border-cyan-200 bg-gradient-to-r from-cyan-50 to-emerald-50 px-3.5 py-2 text-center text-xs font-semibold text-cyan-900">
-              {t.freeBanner}
+            <div className="mt-3 space-y-2">
+              <div className="rounded-xl border border-cyan-200 bg-gradient-to-r from-cyan-50 to-emerald-50 px-3.5 py-2 text-center text-xs font-semibold text-cyan-900">
+                {t.freeBanner}
+              </div>
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+                <p className="font-bold">🔌 {t.equipmentNoticeTitle}:</p>
+                <p className="mt-0.5 leading-relaxed">
+                  {t.equipmentNoticeBody}
+                </p>
+              </div>
             </div>
           )}
         </div>
@@ -423,7 +391,7 @@ export default function BookingModal({
                         }
                       }}
                       className={`w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
-                        gecmisTarihHatasi
+                        gecmisTarihHatasi || alanDoluMu
                           ? "border-red-400 focus:border-red-500 focus:ring-red-100"
                           : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-100"
                       }`}
@@ -440,7 +408,7 @@ export default function BookingModal({
                       value={cikisTarihi}
                       onChange={(e) => setCikisTarihi(e.target.value)}
                       className={`w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
-                        gecmisTarihHatasi || tarihAralikHatasi
+                        gecmisTarihHatasi || tarihAralikHatasi || alanDoluMu
                           ? "border-red-400 focus:border-red-500 focus:ring-red-100"
                           : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-100"
                       }`}
@@ -462,15 +430,33 @@ export default function BookingModal({
                   >
                     ⚠️ {t.invalidRangeError}
                   </p>
+                ) : alanDoluMu ? (
+                  <div
+                    role="alert"
+                    className="mt-2.5 rounded-xl border border-red-300 bg-red-50 px-3.5 py-3 text-center text-xs font-bold text-red-700"
+                  >
+                    🚫 {t.areaFullError}
+                  </div>
                 ) : geceSayisi > 0 ? (
-                  <p className="mt-2.5 rounded-xl bg-emerald-50 py-1.5 text-center text-xs font-bold text-emerald-700">
-                    ✓ {geceSayisi} {t.nightsLabel}
-                  </p>
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800">
+                    <span>
+                      ✓ {geceSayisi} {t.nightsLabel}
+                    </span>
+                    <span className="text-[11px] font-semibold text-emerald-700">
+                      Alan Müsait ({kalanKapasite}/{MAX_GUNLUK_REZERVASYON} yer)
+                    </span>
+                  </div>
                 ) : (
                   <p className="mt-2 text-center text-xs text-slate-400">
                     {t.selectDatesHint}
                   </p>
                 )}
+
+                <p className="mt-2 text-center text-[11px] text-slate-500">
+                  🕒 Giriş: <strong>09:00 – 20:00</strong> • Çıkış:{" "}
+                  <strong>En geç 12:00</strong> • Gece son giriş:{" "}
+                  <strong>23:00</strong>
+                </p>
               </div>
 
               {/* Kişi Sayısı */}
@@ -552,99 +538,6 @@ export default function BookingModal({
                 </div>
               </div>
 
-              {/* Kroki / Parsel Seçimi */}
-              <div>
-                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-slate-800">
-                    {t.parcelTitle}
-                  </p>
-                  <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-3 w-3 rounded border border-emerald-300 bg-white" />
-                      {t.available}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-3 w-3 rounded bg-emerald-600" />
-                      {t.selected}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-3 w-3 rounded bg-red-400" />
-                      {t.occupied}
-                    </span>
-                  </div>
-                </div>
-
-                {parselUyari && (
-                  <p className="mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
-                    {parselUyari}
-                  </p>
-                )}
-
-                <div className="overflow-hidden rounded-2xl border border-slate-200">
-                  <div className="flex items-center justify-center gap-2 bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white">
-                    <span>🌊</span>
-                    <span>{t.seaLabel}</span>
-                  </div>
-
-                  <div className="space-y-2.5 bg-emerald-50/70 p-3">
-                    {Array.from({ length: KROKI_SATIR }).map((_, satir) => (
-                      <div key={satir} className="flex items-center gap-2">
-                        <span className="w-10 shrink-0 text-center text-[11px] font-bold text-emerald-800">
-                          {SATIR_UZAKLIKLARI[satir]}m
-                        </span>
-                        <div className="grid flex-1 grid-cols-4 gap-2">
-                          {Array.from({ length: KROKI_SUTUN }).map(
-                            (_, sutun) => {
-                              const no = satir * KROKI_SUTUN + sutun + 1;
-                              const secili =
-                                seciliParsel?.satir === satir &&
-                                seciliParsel?.sutun === sutun;
-                              const dolu = parselDoluKontrol(satir, sutun);
-
-                              return (
-                                <button
-                                  key={sutun}
-                                  type="button"
-                                  disabled={dolu}
-                                  onClick={() => {
-                                    setSeciliParsel({ satir, sutun });
-                                    setParselUyari("");
-                                  }}
-                                  className={`flex h-12 flex-col items-center justify-center rounded-xl border-2 text-xs font-bold transition ${
-                                    dolu
-                                      ? "cursor-not-allowed border-red-300 bg-red-100 text-red-500 line-through"
-                                      : secili
-                                        ? "border-emerald-700 bg-emerald-600 text-white shadow-md shadow-emerald-200"
-                                        : "border-emerald-200 bg-white text-emerald-900 hover:border-emerald-400 hover:bg-emerald-50"
-                                  }`}
-                                >
-                                  <span>P{no}</span>
-                                  {dolu && (
-                                    <span className="text-[9px] font-semibold no-underline">
-                                      Dolu
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            }
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <p
-                  className={`mt-2.5 text-center text-xs font-semibold ${
-                    denizeUzaklik !== null ? "text-sky-700" : "text-slate-400"
-                  }`}
-                >
-                  {denizeUzaklik !== null && parselNo !== null
-                    ? `✓ Parsel ${parselNo} seçildi • ${t.distanceText} ${denizeUzaklik}m`
-                    : t.selectParcelHint}
-                </p>
-              </div>
-
               {/* Ekstralar */}
               {kamp.kategori === "tahta-cadir" ? (
                 <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
@@ -674,7 +567,7 @@ export default function BookingModal({
                           <p className="text-xs font-bold text-slate-900">
                             Standart Çadır
                           </p>
-                          <p className="mt-0.5 text-[11px] text-emerald-700 font-semibold">
+                          <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">
                             {fiyatFormat(kamp.gecelikFiyatSayi)} {t.perNightTag}
                           </p>
                         </button>
@@ -690,7 +583,7 @@ export default function BookingModal({
                           <p className="text-xs font-bold text-slate-900">
                             Büyük / Aile Çadırı
                           </p>
-                          <p className="mt-0.5 text-[11px] text-emerald-700 font-semibold">
+                          <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">
                             {fiyatFormat(BUYUK_CADIR_FIYAT)} {t.perNightTag}
                           </p>
                         </button>
@@ -837,7 +730,7 @@ export default function BookingModal({
                   <span className="text-xs font-semibold text-slate-500">
                     {t.totalLabel}
                   </span>
-                  {geceSayisi > 0 && (
+                  {geceSayisi > 0 && !alanDoluMu && (
                     <p className="text-xs font-medium text-emerald-700">
                       {fiyatFormat(gunlukTutar)} × {geceSayisi} gece
                     </p>
@@ -856,7 +749,7 @@ export default function BookingModal({
                 }}
                 className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 py-3.5 text-sm font-bold text-white shadow-md transition hover:from-emerald-500 hover:to-teal-500 disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-400 disabled:shadow-none"
               >
-                {t.continueBtn}
+                {alanDoluMu ? "Alanımız Dolu" : t.continueBtn}
               </button>
             </div>
           </>
@@ -872,9 +765,7 @@ export default function BookingModal({
               {/* Rezervasyon Özeti */}
               <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-xs">
                 <div className="flex items-center justify-between font-bold text-slate-900">
-                  <span>
-                    {kamp.ad} • Parsel {parselNo} ({denizeUzaklik}m)
-                  </span>
+                  <span>{kamp.ad}</span>
                   <span className="text-sm text-emerald-700">
                     {fiyatFormat(toplamTutar)}
                   </span>
@@ -891,6 +782,24 @@ export default function BookingModal({
                     <p>🎒 {ekstralarListesi.join(" • ")}</p>
                   )}
                 </div>
+              </div>
+
+              {/* Ekipman & Saat Hatırlatması */}
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-1.5">
+                <p className="font-bold">⚠️ Gelirken Unutmayın:</p>
+                <p>
+                  • Yanınızda mutlaka <strong>en az 10 metre üçlü priz</strong>{" "}
+                  ve <strong>küçük bir aydınlatma lambası</strong> getirin.
+                </p>
+                <p>
+                  • Giriş: <strong>09:00 – 20:00</strong> | Çıkış:{" "}
+                  <strong>En geç 12:00</strong> | Gece alana son giriş:{" "}
+                  <strong>23:00</strong>.
+                </p>
+                <p>
+                  • Ateş/mangal sadece izin verilen belirli aylarda ve belirli
+                  saatlerde yakılabilir; bunun dışında yasaktır.
+                </p>
               </div>
 
               {/* Giriş Yapmamış Kullanıcı Uyarısı */}
@@ -974,7 +883,7 @@ export default function BookingModal({
                     type="text"
                     value={misafirNot}
                     onChange={(e) => setMisafirNot(e.target.value)}
-                    placeholder="Örn: Tahmini varış saatimiz 16:00"
+                    placeholder="Örn: Tahmini varış saatimiz 14:00"
                     className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                   />
                 </div>
@@ -1101,8 +1010,9 @@ export default function BookingModal({
                   className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                 />
                 <span>
-                  <strong>Konaklama kurallarını</strong> (Giriş 14:00 / Çıkış
-                  11:00, 48 saat öncesine kadar ücretsiz iptal) ve{" "}
+                  <strong>Konaklama kurallarını</strong> (Giriş 09:00–20:00,
+                  Çıkış 12:00, gece son giriş 23:00, ateş/mangal kuralları),{" "}
+                  <strong>10 m üçlü priz &amp; lamba</strong> uyarısını ve{" "}
                   <strong>KVKK Aydınlatma Metni</strong>&apos;ni okudum, onaylıyorum.
                 </span>
               </label>
@@ -1136,7 +1046,7 @@ export default function BookingModal({
 
         {/* ADIM 3: BAŞARILI */}
         {adim === "basarili" && (
-          <div className="space-y-5 p-6 text-center sm:p-8">
+          <div className="space-y-4 overflow-y-auto p-6 text-center sm:p-8">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-700">
               ✓
             </div>
@@ -1158,14 +1068,26 @@ export default function BookingModal({
               </p>
               <div className="mt-3 space-y-1 border-t border-emerald-200/70 pt-3 text-xs text-slate-700">
                 <p>
-                  <strong>{kamp.ad}</strong> • Parsel {parselNo} (Denize{" "}
-                  {denizeUzaklik}m)
+                  <strong>{kamp.ad}</strong>
                 </p>
                 <p>
                   {girisTarihi} → {cikisTarihi} ({geceSayisi} Gece) •{" "}
                   <strong>{fiyatFormat(toplamTutar)}</strong>
                 </p>
               </div>
+            </div>
+
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left text-xs text-amber-950 space-y-1">
+              <p className="font-bold">🔌 Önemli Hatırlatma:</p>
+              <p>
+                • Gelirken <strong>en az 10 metre üçlü priz</strong> ve{" "}
+                <strong>küçük bir aydınlatma lambası</strong> getirmeyi unutmayın.
+              </p>
+              <p>
+                • Giriş: <strong>09:00 – 20:00</strong> | Çıkış:{" "}
+                <strong>12:00</strong> | Alışveriş vb. dönüşlerde son giriş:{" "}
+                <strong>23:00</strong>.
+              </p>
             </div>
 
             <div className="flex flex-col gap-2.5 sm:flex-row">

@@ -5,7 +5,7 @@ export type BookedSlot = {
   kampAdi: string;
   girisTarihi: string;
   cikisTarihi: string;
-  parsel: { satir: number; sutun: number };
+  durum?: string;
 };
 
 function base64UrlEncode(input: string | Buffer): string {
@@ -54,9 +54,11 @@ async function getGoogleAccessToken(
 
 type FirestoreValue = {
   stringValue?: string;
-  integerValue?: string;
-  doubleValue?: number;
-  mapValue?: { fields?: Record<string, FirestoreValue> };
+};
+
+type FirestoreListResponse = {
+  documents?: { fields?: Record<string, FirestoreValue> }[];
+  nextPageToken?: string;
 };
 
 export async function GET() {
@@ -80,60 +82,57 @@ export async function GET() {
       );
     }
 
-    const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/rezervasyonlar?pageSize=200`;
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      next: { revalidate: 30 },
-    });
-
-    if (!res.ok) {
-      return NextResponse.json(
-        { configured: false, slots: [] as BookedSlot[] },
-        { status: 200 }
-      );
-    }
-
-    const data = (await res.json()) as {
-      documents?: { fields?: Record<string, FirestoreValue> }[];
-    };
-
     const today = new Date().toISOString().slice(0, 10);
     const slots: BookedSlot[] = [];
+    let pageToken: string | undefined = undefined;
+    let safetyPages = 0;
 
-    for (const docItem of data.documents ?? []) {
-      const f = docItem.fields;
-      if (!f) continue;
+    do {
+      const params = new URLSearchParams({ pageSize: "300" });
+      if (pageToken) params.set("pageToken", pageToken);
 
-      const durum = f.durum?.stringValue;
-      const kampAdi = f.kampAdi?.stringValue;
-      const girisTarihi = f.girisTarihi?.stringValue;
-      const cikisTarihi = f.cikisTarihi?.stringValue;
-      const parselFields = f.parsel?.mapValue?.fields;
-      const satirRaw =
-        parselFields?.satir?.integerValue ?? parselFields?.satir?.doubleValue;
-      const sutunRaw =
-        parselFields?.sutun?.integerValue ?? parselFields?.sutun?.doubleValue;
+      const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/rezervasyonlar?${params.toString()}`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        next: { revalidate: 20 },
+      });
 
-      if (
-        durum !== "iptal" &&
-        kampAdi &&
-        girisTarihi &&
-        cikisTarihi &&
-        cikisTarihi >= today &&
-        satirRaw !== undefined &&
-        sutunRaw !== undefined
-      ) {
-        slots.push({
-          kampAdi,
-          girisTarihi,
-          cikisTarihi,
-          parsel: {
-            satir: Number(satirRaw),
-            sutun: Number(sutunRaw),
-          },
-        });
+      if (!res.ok) {
+        return NextResponse.json(
+          { configured: false, slots: [] as BookedSlot[] },
+          { status: 200 }
+        );
       }
-    }
+
+      const data = (await res.json()) as FirestoreListResponse;
+
+      for (const docItem of data.documents ?? []) {
+        const f = docItem.fields;
+        if (!f) continue;
+
+        const durum = f.durum?.stringValue;
+        const kampAdi = f.kampAdi?.stringValue || "";
+        const girisTarihi = f.girisTarihi?.stringValue;
+        const cikisTarihi = f.cikisTarihi?.stringValue;
+
+        if (
+          durum !== "iptal" &&
+          girisTarihi &&
+          cikisTarihi &&
+          cikisTarihi >= today
+        ) {
+          slots.push({
+            kampAdi,
+            girisTarihi,
+            cikisTarihi,
+            durum,
+          });
+        }
+      }
+
+      pageToken = data.nextPageToken;
+      safetyPages++;
+    } while (pageToken && safetyPages < 10);
 
     return NextResponse.json({ configured: true, slots }, { status: 200 });
   } catch (error) {

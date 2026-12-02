@@ -59,6 +59,15 @@ export default function LocationSection({
                   {t.checkInText}
                 </p>
               </div>
+              <div className="h-px bg-emerald-100" />
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                  🌙 {t.gateRuleLabel}
+                </p>
+                <p className="mt-1 text-sm text-slate-700">
+                  {t.gateRuleText}
+                </p>
+              </div>
             </div>
 
             <div className="overflow-hidden rounded-xl border border-emerald-100">
