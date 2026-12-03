@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { Dictionary } from "@/lib/i18n";
+import {
+  DISPLAY_PHONE,
+  GOOGLE_REVIEW_URL,
+  WHATSAPP_URL,
+} from "./WhatsAppButton";
 
 export default function Footer({
   t,
@@ -82,13 +88,40 @@ export default function Footer({
               <li>📍 Bozyazı / Mersin (D400 Sahil Yolu)</li>
               <li>
                 <a
-                  href="https://maps.app.goo.gl/DHvwZmA3N452NNH88"
+                  href="tel:+905161683300"
+                  className="font-semibold text-white hover:text-emerald-400"
+                >
+                  📞 {DISPLAY_PHONE}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[#1ebe5d]"
+                >
+                  <span>💬</span>
+                  <span>WhatsApp&apos;a Geç</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={GOOGLE_REVIEW_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-amber-400 hover:underline"
+                >
+                  ⭐ Google&apos;da Değerlendir (Öneri / Şikayet) →
+                </a>
+              </li>
+              <li>
+                <Link
+                  href="/qr"
                   className="text-emerald-400 hover:underline"
                 >
-                  Google Haritalar Konumu →
-                </a>
+                  📱 Değerlendirme QR Kodu (Yazdır / İndir)
+                </Link>
               </li>
             </ul>
 

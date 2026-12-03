@@ -1,6 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import type { Dictionary } from "@/lib/i18n";
+import {
+  DISPLAY_PHONE,
+  GOOGLE_REVIEW_URL,
+  WHATSAPP_URL,
+} from "./WhatsAppButton";
 
 export default function LocationSection({
   t,
@@ -20,21 +26,32 @@ export default function LocationSection({
             </h2>
             <p className="mt-2 text-slate-600">{t.subtitle}</p>
           </div>
-          <a
-            href="https://maps.app.goo.gl/DHvwZmA3N452NNH88"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-sm shadow-emerald-200 transition hover:bg-emerald-500"
-          >
-            <span>📍</span>
-            <span>{t.directionsBtn}</span>
-          </a>
+          <div className="flex flex-wrap gap-2.5">
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1ebe5d]"
+            >
+              <span>💬</span>
+              <span>WhatsApp&apos;a Geç</span>
+            </a>
+            <a
+              href="https://maps.app.goo.gl/DHvwZmA3N452NNH88"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-sm shadow-emerald-200 transition hover:bg-emerald-500"
+            >
+              <span>📍</span>
+              <span>{t.directionsBtn}</span>
+            </a>
+          </div>
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
           {/* Bilgi Kartları */}
           <div className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-6">
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
                   📍 {t.addressLabel}
@@ -64,19 +81,52 @@ export default function LocationSection({
                 <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
                   🌙 {t.gateRuleLabel}
                 </p>
-                <p className="mt-1 text-sm text-slate-700">
-                  {t.gateRuleText}
-                </p>
+                <p className="mt-1 text-sm text-slate-700">{t.gateRuleText}</p>
               </div>
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-emerald-100">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/dikilitas-tabela.jpg"
-                alt="Dikilitaş Tabiat Parkı Giriş Tabelası"
-                className="h-36 w-full object-cover"
-              />
+              <div className="h-px bg-emerald-100" />
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                  📞 İletişim &amp; WhatsApp
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <a
+                    href="tel:+905161683300"
+                    className="text-sm font-bold text-slate-900 hover:text-emerald-700"
+                  >
+                    {DISPLAY_PHONE}
+                  </a>
+                  <a
+                    href={WHATSAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full bg-[#25D366] px-3 py-1 text-xs font-bold text-white hover:bg-[#1ebe5d]"
+                  >
+                    WhatsApp&apos;a Geç
+                  </a>
+                </div>
+              </div>
+              <div className="h-px bg-emerald-100" />
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                  ⭐ Öneri, İstek &amp; Şikayet
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                  <a
+                    href={GOOGLE_REVIEW_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold text-amber-700 hover:underline"
+                  >
+                    Google&apos;da Yorum Yaz →
+                  </a>
+                  <Link
+                    href="/qr"
+                    className="text-xs font-semibold text-emerald-700 hover:underline"
+                  >
+                    QR Afişi Gör
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -85,13 +135,13 @@ export default function LocationSection({
             <iframe
               src="https://maps.google.com/maps?q=36.0899,32.9221&hl=tr&z=15&output=embed"
               width="100%"
-              height="430"
+              height="460"
               style={{ border: 0 }}
               allowFullScreen={true}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               title="Dikilitaş Kamp Alanı Harita Konumu"
-              className="h-full min-h-[360px] w-full"
+              className="h-full min-h-[380px] w-full"
             />
           </div>
         </div>

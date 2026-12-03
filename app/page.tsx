@@ -20,6 +20,7 @@ import LocationSection from "./components/LocationSection";
 import Footer from "./components/Footer";
 import AuthModal from "./components/AuthModal";
 import BookingModal, { type RezervasyonSlot } from "./components/BookingModal";
+import WhatsAppButton from "./components/WhatsAppButton";
 
 type FilterOption = "all" | KampKategori;
 
@@ -114,7 +115,7 @@ export default function Home() {
     <div dir={langDir} className="min-h-screen bg-white text-slate-900">
       {/* Toast Bildirim */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl">
+        <div className="fixed bottom-20 right-5 z-[100] flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-xs font-bold text-white">
             ✓
           </span>
@@ -413,6 +414,9 @@ export default function Home() {
         }
         t={t.booking}
       />
+
+      {/* SABİT WHATSAPP'A GEÇ BUTONU */}
+      <WhatsAppButton />
 
       {/* GİRİŞ / KAYIT MODALI */}
       <AuthModal
